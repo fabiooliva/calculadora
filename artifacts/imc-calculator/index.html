@@ -1,0 +1,1833 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de IMC</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-from:      #1a1a2e;
+      --bg-mid:       #16213e;
+      --bg-to:        #0f3460;
+      --accent:       #4ecdc4;
+      --accent-2:     #44a08d;
+      --accent-glow:  rgba(78, 205, 196, 0.15);
+      --card-border:  rgba(255, 255, 255, 0.1);
+      --result-bg:    rgba(78, 205, 196, 0.12);
+      --result-border:rgba(78, 205, 196, 0.4);
+      --result-color: #4ecdc4;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, var(--bg-from) 0%, var(--bg-mid) 50%, var(--bg-to) 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: #e0e0e0;
+      transition: background 0.7s ease;
+      overflow-x: hidden;
+    }
+
+    /* ── Decorative floating images ── */
+    @keyframes floatA {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50%       { transform: translateY(-14px) rotate(2deg); }
+    }
+    @keyframes floatB {
+      0%, 100% { transform: translateY(0px) rotate(1deg); }
+      50%       { transform: translateY(-18px) rotate(-1deg); }
+    }
+    @keyframes floatC {
+      0%, 100% { transform: translateY(0px) rotate(-1deg); }
+      50%       { transform: translateY(-10px) rotate(3deg); }
+    }
+
+    .deco-imgs {
+      display: none;
+    }
+
+    @media (min-width: 1000px) {
+      .deco-imgs {
+        display: block;
+      }
+    }
+
+    .deco-img {
+      position: fixed;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid var(--accent);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), 0 0 18px var(--accent-glow);
+      opacity: 0.72;
+      filter: saturate(1.1) brightness(0.9);
+      transition: border-color 0.7s, box-shadow 0.7s, opacity 0.2s;
+    }
+
+    .deco-img:hover {
+      opacity: 1;
+      transform: scale(1.07) !important;
+      z-index: 10;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    /* Left column */
+    .deco-img.l1 { width: 110px; height: 110px; left: 3%;  top: 10%; animation: floatA 5.0s ease-in-out infinite; animation-delay: 0s;   }
+    .deco-img.l2 { width:  90px; height:  90px; left: 6%;  top: 40%; animation: floatB 6.5s ease-in-out infinite; animation-delay: 1.2s; }
+    .deco-img.l3 { width: 100px; height: 100px; left: 2%;  top: 68%; animation: floatC 5.8s ease-in-out infinite; animation-delay: 2.4s; }
+
+    /* Right column */
+    .deco-img.r1 { width: 100px; height: 100px; right: 4%; top: 15%; animation: floatB 5.5s ease-in-out infinite; animation-delay: 0.8s; }
+    .deco-img.r2 { width: 115px; height: 115px; right: 2%; top: 44%; animation: floatA 6.0s ease-in-out infinite; animation-delay: 1.8s; }
+    .deco-img.r3 { width:  88px; height:  88px; right: 5%; top: 73%; animation: floatC 5.2s ease-in-out infinite; animation-delay: 0.4s; }
+
+    .container {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 40px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4), 0 0 40px var(--accent-glow);
+      transition: border-color 0.7s ease, box-shadow 0.7s ease;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: -0.5px;
+    }
+
+    .header p {
+      margin-top: 6px;
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.7);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 14px 60px 14px 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      font-size: 16px;
+      color: #ffffff;
+      outline: none;
+      transition: border-color 0.3s, background 0.3s;
+      -moz-appearance: textfield;
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+    }
+
+    input[type="number"]:focus {
+      border-color: var(--accent);
+      background: var(--accent-glow);
+    }
+
+    input[type="number"]::placeholder {
+      color: rgba(255, 255, 255, 0.25);
+    }
+
+    .unit {
+      position: absolute;
+      right: 16px;
+      font-size: 14px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.4);
+      pointer-events: none;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: opacity 0.2s, transform 0.1s, background 0.7s ease;
+      letter-spacing: 0.3px;
+    }
+
+    .btn:hover {
+      opacity: 0.9;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-clear {
+      background: transparent;
+      border: 1.5px solid rgba(255, 255, 255, 0.15);
+      color: rgba(255, 255, 255, 0.5);
+      margin-top: 10px;
+      font-weight: 500;
+    }
+
+    .btn-clear:hover {
+      border-color: rgba(255, 255, 255, 0.3);
+      color: rgba(255, 255, 255, 0.8);
+      opacity: 1;
+    }
+
+    /* ── Gender selector ── */
+    .gender-group {
+      margin-bottom: 20px;
+    }
+
+    .gender-toggle {
+      display: flex;
+      gap: 0;
+      background: rgba(255,255,255,0.06);
+      border: 1.5px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      padding: 4px;
+    }
+
+    .gender-btn {
+      flex: 1;
+      padding: 10px;
+      background: transparent;
+      border: none;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.45);
+      cursor: pointer;
+      transition: background 0.25s, color 0.25s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .gender-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 12px var(--accent-glow);
+    }
+
+    .gender-btn:hover:not(.active) {
+      color: rgba(255,255,255,0.75);
+      background: rgba(255,255,255,0.06);
+    }
+
+    /* ── Update menu button ── */
+    .menu-actions {
+      display: flex;
+      border-top: 1.5px solid var(--result-border);
+      transition: border-color 0.7s;
+    }
+
+    .btn-update,
+    .btn-pdf {
+      flex: 1;
+      padding: 12px 8px;
+      background: transparent;
+      border: none;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, color 0.7s;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .btn-update {
+      color: var(--result-color);
+      border-radius: 0 0 12px 12px;
+      transition: background 0.2s, color 0.7s;
+    }
+
+    .btn-update:hover { background: var(--result-bg); }
+
+    .btn-saude {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      width: 100%;
+      padding: 15px;
+      margin-top: 20px;
+      background: var(--accent);
+      border: none;
+      border-radius: 13px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      letter-spacing: 0.4px;
+      transition: opacity 0.2s, transform 0.15s;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.28);
+    }
+
+    .btn-saude:hover  { opacity: 0.9; transform: translateY(-1px); }
+    .btn-saude:active { transform: translateY(0); opacity: 1; }
+
+    /* ── Exercise Section ── */
+    .exercise-card {
+      background: var(--result-bg);
+      border: 1.5px solid var(--result-border);
+      border-radius: 14px;
+      margin-top: 20px;
+      overflow: hidden;
+      transition: background 0.7s, border-color 0.7s;
+    }
+
+    .exercise-card.hidden { display: none; }
+
+    .ex-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .ex-header-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .ex-header-title svg { color: var(--accent); flex-shrink: 0; }
+
+    .ex-badges { display: flex; align-items: center; gap: 8px; }
+
+    .ex-badge-time {
+      font-size: 11.5px;
+      color: rgba(255,255,255,0.5);
+      font-weight: 600;
+    }
+
+    .ex-badge-level {
+      padding: 3px 11px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0.3px;
+    }
+
+    .ex-block { border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .ex-block:last-child { border-bottom: none; }
+
+    .ex-block-title {
+      padding: 9px 20px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: rgba(255,255,255,0.45);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(255,255,255,0.02);
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+
+    .ex-rounds-badge {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--accent);
+      text-transform: none;
+      letter-spacing: 0;
+      margin-left: auto;
+      transition: color 0.7s;
+    }
+
+    .ex-list { list-style: none; padding: 6px 0; }
+
+    .ex-item {
+      padding: 9px 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .ex-item:last-child { border-bottom: none; }
+
+    .ex-item-top {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .ex-item-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+      transition: background 0.7s;
+    }
+
+    .ex-item-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.88);
+      flex: 1;
+    }
+
+    .ex-item-reps {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--result-color);
+      border: 1px solid var(--result-border);
+      padding: 2px 9px;
+      border-radius: 10px;
+      white-space: nowrap;
+      transition: color 0.7s, border-color 0.7s;
+    }
+
+    .ex-item-tip {
+      font-size: 11.5px;
+      color: rgba(255,255,255,0.38);
+      margin-top: 4px;
+      padding-left: 15px;
+      line-height: 1.55;
+    }
+
+    .result {
+      margin-top: 28px;
+      padding: 24px;
+      border-radius: 14px;
+      text-align: center;
+      border: 1.5px solid var(--result-border);
+      background: var(--result-bg);
+      color: var(--result-color);
+      animation: fadeIn 0.35s ease;
+      transition: background 0.7s ease, border-color 0.7s ease, color 0.7s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result.hidden {
+      display: none;
+    }
+
+    .result-body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      margin-bottom: 8px;
+    }
+
+    .result-figure {
+      flex-shrink: 0;
+      opacity: 0.9;
+    }
+
+    .result-figure svg {
+      display: block;
+      fill: currentColor;
+    }
+
+    .result-imc {
+      font-size: 52px;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 2px;
+    }
+
+    .result-label {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .result-desc {
+      font-size: 13px;
+      opacity: 0.7;
+    }
+
+    .error {
+      margin-top: 12px;
+      padding: 12px 16px;
+      background: rgba(255, 89, 89, 0.15);
+      border: 1px solid rgba(255, 89, 89, 0.3);
+      border-radius: 10px;
+      font-size: 13px;
+      color: #ff8080;
+      display: none;
+    }
+
+    .table-ref {
+      margin-top: 28px;
+    }
+
+    .table-ref h3 {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: rgba(255, 255, 255, 0.4);
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .table-ref table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .table-ref td {
+      padding: 7px 10px;
+      color: rgba(255, 255, 255, 0.55);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .table-ref td:last-child {
+      text-align: right;
+      font-weight: 500;
+    }
+
+    .table-ref tr:last-child td {
+      border-bottom: none;
+    }
+
+    .table-ref tr.active-row td {
+      color: var(--result-color);
+      background: var(--result-bg);
+      transition: color 0.7s, background 0.7s;
+    }
+
+    /* ── Cardápio ── */
+    .menu-card {
+      margin-top: 20px;
+      border-radius: 14px;
+      border: 1.5px solid var(--result-border);
+      background: var(--result-bg);
+      overflow: hidden;
+      animation: fadeIn 0.4s ease;
+      transition: background 0.7s ease, border-color 0.7s ease;
+    }
+
+    .menu-card.hidden {
+      display: none;
+    }
+
+    .menu-header {
+      padding: 14px 18px 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+
+    .menu-header h3 {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--result-color);
+      transition: color 0.7s;
+    }
+
+    .menu-kcal {
+      margin-top: 3px;
+      font-size: 12px;
+      color: rgba(255,255,255,0.45);
+    }
+
+    .menu-meals {
+      list-style: none;
+      padding: 6px 0;
+    }
+
+    .menu-meals li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+
+    .menu-meals li:last-child {
+      border-bottom: none;
+    }
+
+    .meal-time {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--result-color);
+      min-width: 68px;
+      padding-top: 2px;
+      transition: color 0.7s;
+    }
+
+    .meal-items {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .meal-item {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .meal-item-food {
+      font-size: 12px;
+      color: rgba(255,255,255,0.65);
+      line-height: 1.4;
+    }
+
+    .meal-item-grams {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--result-color);
+      white-space: nowrap;
+      opacity: 0.8;
+      transition: color 0.7s;
+    }
+
+    .meal-kcal-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.25);
+      white-space: nowrap;
+      padding-top: 2px;
+      align-self: flex-start;
+    }
+
+    .menu-water {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 18px;
+      border-top: 1px solid rgba(255,255,255,0.07);
+      background: rgba(255,255,255,0.03);
+    }
+
+    .water-icon {
+      flex-shrink: 0;
+      fill: var(--result-color);
+      opacity: 0.85;
+      transition: fill 0.7s;
+    }
+
+    .water-text {
+      font-size: 12.5px;
+      color: rgba(255,255,255,0.65);
+      line-height: 1.4;
+    }
+
+    .water-amount {
+      font-weight: 700;
+      color: var(--result-color);
+      transition: color 0.7s;
+    }
+  </style>
+</head>
+<body>
+
+<div class="deco-imgs">
+  <img class="deco-img l1" src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=220&h=220&fit=crop&crop=faces" alt="Pessoa correndo" loading="lazy" />
+  <img class="deco-img l2" src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=180&h=180&fit=crop" alt="Prato saudável" loading="lazy" />
+  <img class="deco-img l3" src="https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=200&h=200&fit=crop&crop=faces" alt="Yoga" loading="lazy" />
+  <img class="deco-img r1" src="https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=200&h=200&fit=crop" alt="Garrafa de água" loading="lazy" />
+  <img class="deco-img r2" src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=230&h=230&fit=crop" alt="Academia" loading="lazy" />
+  <img class="deco-img r3" src="https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=176&h=176&fit=crop" alt="Frutas frescas" loading="lazy" />
+</div>
+
+<div class="container">
+  <div class="header">
+    <h1>Calculadora de IMC</h1>
+    <p>Índice de Massa Corporal</p>
+  </div>
+
+  <div class="gender-group">
+    <label>Gênero</label>
+    <div class="gender-toggle">
+      <button class="gender-btn active" id="btn-masc" onclick="selectGender('M')">
+        ♂ Masculino
+      </button>
+      <button class="gender-btn" id="btn-fem" onclick="selectGender('F')">
+        ♀ Feminino
+      </button>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label for="peso">Peso</label>
+    <div class="input-wrapper">
+      <input type="number" id="peso" placeholder="Ex: 70" min="1" max="500" step="0.1" />
+      <span class="unit">kg</span>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label for="altura">Altura</label>
+    <div class="input-wrapper">
+      <input type="number" id="altura" placeholder="Ex: 1.75" min="0.5" max="3" step="0.01" />
+      <span class="unit">m</span>
+    </div>
+  </div>
+
+  <div id="error" class="error"></div>
+
+  <button class="btn" onclick="calcular()">Calcular IMC</button>
+  <button class="btn btn-clear" onclick="limpar()">Limpar</button>
+
+  <div id="result" class="result hidden">
+    <div class="result-body">
+      <div class="result-figure">
+
+        <!-- Pessoa abaixo do peso (muito magra) -->
+        <svg id="fig-thin" width="52" height="110" viewBox="0 0 52 110" xmlns="http://www.w3.org/2000/svg" style="display:none">
+          <circle cx="26" cy="10" r="9"/>
+          <rect x="24" y="19" width="4" height="7" rx="2"/>
+          <path d="M20 26 Q18 33 19 50 L33 50 Q34 33 32 26 Z"/>
+          <path d="M20 28 Q12 38 10 53" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path d="M32 28 Q40 38 42 53" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path d="M22 50 Q20 70 19 90" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path d="M30 50 Q32 70 33 90" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path d="M19 90 Q15 93 13 93" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <path d="M33 90 Q37 93 39 93" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>
+        </svg>
+
+        <!-- Pessoa saudável (normal) -->
+        <svg id="fig-slim" width="52" height="110" viewBox="0 0 52 110" xmlns="http://www.w3.org/2000/svg" style="display:none">
+          <circle cx="26" cy="11" r="10"/>
+          <rect x="23" y="21" width="6" height="7" rx="2"/>
+          <path d="M18 28 Q14 36 15 52 L37 52 Q38 36 34 28 Z"/>
+          <path d="M18 30 Q10 40 8 55" stroke="currentColor" stroke-width="5" stroke-linecap="round" fill="none"/>
+          <path d="M34 30 Q42 40 44 55" stroke="currentColor" stroke-width="5" stroke-linecap="round" fill="none"/>
+          <path d="M21 52 Q19 72 18 90" stroke="currentColor" stroke-width="6" stroke-linecap="round" fill="none"/>
+          <path d="M31 52 Q33 72 34 90" stroke="currentColor" stroke-width="6" stroke-linecap="round" fill="none"/>
+          <path d="M18 90 Q14 93 12 93" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path d="M34 90 Q38 93 40 93" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/>
+        </svg>
+
+        <!-- Pessoa obesa -->
+        <svg id="fig-obese" width="70" height="110" viewBox="0 0 70 110" xmlns="http://www.w3.org/2000/svg" style="display:none">
+          <circle cx="35" cy="11" r="12"/>
+          <rect x="30" y="22" width="10" height="6" rx="2"/>
+          <ellipse cx="35" cy="55" rx="22" ry="24"/>
+          <path d="M14 38 Q4 50 5 65" stroke="currentColor" stroke-width="7" stroke-linecap="round" fill="none"/>
+          <path d="M56 38 Q66 50 65 65" stroke="currentColor" stroke-width="7" stroke-linecap="round" fill="none"/>
+          <path d="M27 76 Q23 88 21 100" stroke="currentColor" stroke-width="9" stroke-linecap="round" fill="none"/>
+          <path d="M43 76 Q47 88 49 100" stroke="currentColor" stroke-width="9" stroke-linecap="round" fill="none"/>
+          <path d="M21 100 Q15 104 12 104" stroke="currentColor" stroke-width="5" stroke-linecap="round" fill="none"/>
+          <path d="M49 100 Q55 104 58 104" stroke="currentColor" stroke-width="5" stroke-linecap="round" fill="none"/>
+        </svg>
+
+      </div>
+      <div>
+        <div class="result-imc" id="result-imc"></div>
+        <div class="result-label" id="result-label"></div>
+      </div>
+    </div>
+    <div class="result-desc" id="result-desc"></div>
+  </div>
+
+  <div id="menu" class="menu-card hidden">
+    <div class="menu-header">
+      <h3 id="menu-title">Cardápio Sugerido</h3>
+      <div class="menu-kcal" id="menu-kcal"></div>
+    </div>
+    <ul class="menu-meals" id="menu-meals"></ul>
+    <div class="menu-water">
+      <svg class="water-icon" width="18" height="22" viewBox="0 0 18 22" xmlns="http://www.w3.org/2000/svg">
+        <path d="M9 1 C9 1 2 9 2 14 A7 7 0 0 0 16 14 C16 9 9 1 9 1 Z"/>
+      </svg>
+      <div class="water-text">
+        Ingestão diária de água recomendada: <span class="water-amount" id="water-amount">—</span>
+      </div>
+    </div>
+    <div class="menu-actions">
+      <button class="btn-update" onclick="atualizarCardapio()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+        </svg>
+        Atualizar Cardápio
+      </button>
+    </div>
+  </div>
+
+  <div id="exercises" class="exercise-card hidden">
+    <div class="ex-header">
+      <div class="ex-header-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6.5 6.5a6 6 0 1 0 8.49 8.49L20 10l-3-3-1.5 1.5-3-3L11 7 9 5l-2.5 1.5z"/><line x1="15" y1="9" x2="9.5" y2="14.5"/>
+        </svg>
+        Treino de Calistenia em Casa
+      </div>
+      <div class="ex-badges">
+        <span class="ex-badge-time" id="ex-time">30 min</span>
+        <span class="ex-badge-level" id="ex-level">Intermediário</span>
+      </div>
+    </div>
+
+    <div class="ex-block">
+      <div class="ex-block-title">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Aquecimento &nbsp;·&nbsp; 5 min
+      </div>
+      <ul id="ex-warmup" class="ex-list"></ul>
+    </div>
+
+    <div class="ex-block">
+      <div class="ex-block-title">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        Circuito Principal
+        <span class="ex-rounds-badge" id="ex-rounds-info">3 rounds · 45s descanso</span>
+      </div>
+      <ul id="ex-circuit" class="ex-list"></ul>
+    </div>
+
+    <div class="ex-block">
+      <div class="ex-block-title">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        Volta à Calma &nbsp;·&nbsp; 5 min
+      </div>
+      <ul id="ex-cooldown" class="ex-list"></ul>
+    </div>
+  </div>
+
+  <div class="table-ref">
+    <h3>Classificação</h3>
+    <table id="table-ref">
+      <tbody>
+        <tr data-class="abaixo">
+          <td>Abaixo do peso</td>
+          <td>&lt; 18,5</td>
+        </tr>
+        <tr data-class="normal">
+          <td>Peso normal</td>
+          <td>18,5 – 24,9</td>
+        </tr>
+        <tr data-class="sobrepeso">
+          <td>Sobrepeso</td>
+          <td>25,0 – 29,9</td>
+        </tr>
+        <tr data-class="obesidade1">
+          <td>Obesidade grau I</td>
+          <td>30,0 – 34,9</td>
+        </tr>
+        <tr data-class="obesidade2">
+          <td>Obesidade grau II</td>
+          <td>35,0 – 39,9</td>
+        </tr>
+        <tr data-class="obesidade3">
+          <td>Obesidade grau III</td>
+          <td>≥ 40,0</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <button class="btn-saude" onclick="gerarPDF()">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+      <polyline points="14 2 14 8 20 8"/>
+      <line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/>
+    </svg>
+    Programa Saúde — 7 Dias
+  </button>
+</div>
+
+<script>
+  const classifications = [
+    { cls: 'abaixo',     label: 'Abaixo do peso',    desc: 'Considere consultar um nutricionista.',     max: 18.5     },
+    { cls: 'normal',     label: 'Peso normal',         desc: 'Parabéns! Mantenha hábitos saudáveis.',    max: 25       },
+    { cls: 'sobrepeso',  label: 'Sobrepeso',           desc: 'Atenção com a alimentação e exercícios.',  max: 30       },
+    { cls: 'obesidade1', label: 'Obesidade grau I',   desc: 'Recomenda-se acompanhamento médico.',      max: 35       },
+    { cls: 'obesidade2', label: 'Obesidade grau II',  desc: 'Procure orientação médica especializada.', max: 40       },
+    { cls: 'obesidade3', label: 'Obesidade grau III', desc: 'Busque ajuda médica urgentemente.',        max: Infinity },
+  ];
+
+  const themes = {
+    abaixo: {
+      bgFrom:       '#1a1500',
+      bgMid:        '#2b2100',
+      bgTo:         '#3d3000',
+      accent:       '#f5c518',
+      accent2:      '#c9a010',
+      accentGlow:   'rgba(245, 197, 24, 0.15)',
+      cardBorder:   'rgba(245, 197, 24, 0.2)',
+      resultBg:     'rgba(245, 197, 24, 0.12)',
+      resultBorder: 'rgba(245, 197, 24, 0.45)',
+      resultColor:  '#f5c518',
+    },
+    normal: {
+      bgFrom:       '#061a0c',
+      bgMid:        '#0a2614',
+      bgTo:         '#0e341a',
+      accent:       '#2ecc71',
+      accent2:      '#27ae60',
+      accentGlow:   'rgba(46, 204, 113, 0.15)',
+      cardBorder:   'rgba(46, 204, 113, 0.2)',
+      resultBg:     'rgba(46, 204, 113, 0.12)',
+      resultBorder: 'rgba(46, 204, 113, 0.45)',
+      resultColor:  '#2ecc71',
+    },
+    vermelho: {
+      bgFrom:       '#1a0606',
+      bgMid:        '#260a0a',
+      bgTo:         '#350d0d',
+      accent:       '#e74c3c',
+      accent2:      '#c0392b',
+      accentGlow:   'rgba(231, 76, 60, 0.15)',
+      cardBorder:   'rgba(231, 76, 60, 0.2)',
+      resultBg:     'rgba(231, 76, 60, 0.12)',
+      resultBorder: 'rgba(231, 76, 60, 0.45)',
+      resultColor:  '#e74c3c',
+    },
+    default: {
+      bgFrom:       '#1a1a2e',
+      bgMid:        '#16213e',
+      bgTo:         '#0f3460',
+      accent:       '#4ecdc4',
+      accent2:      '#44a08d',
+      accentGlow:   'rgba(78, 205, 196, 0.15)',
+      cardBorder:   'rgba(255, 255, 255, 0.1)',
+      resultBg:     'rgba(78, 205, 196, 0.12)',
+      resultBorder: 'rgba(78, 205, 196, 0.4)',
+      resultColor:  '#4ecdc4',
+    },
+  };
+
+  function getThemeKey(cls) {
+    if (cls === 'normal')  return 'normal';
+    if (cls === 'abaixo')  return 'abaixo';
+    return 'vermelho';
+  }
+
+  function applyTheme(key) {
+    const t = themes[key];
+    const r = document.documentElement;
+    r.style.setProperty('--bg-from',       t.bgFrom);
+    r.style.setProperty('--bg-mid',        t.bgMid);
+    r.style.setProperty('--bg-to',         t.bgTo);
+    r.style.setProperty('--accent',        t.accent);
+    r.style.setProperty('--accent-2',      t.accent2);
+    r.style.setProperty('--accent-glow',   t.accentGlow);
+    r.style.setProperty('--card-border',   t.cardBorder);
+    r.style.setProperty('--result-bg',     t.resultBg);
+    r.style.setProperty('--result-border', t.resultBorder);
+    r.style.setProperty('--result-color',  t.resultColor);
+  }
+
+  let currentGender = 'M';
+  let lastCls  = null;
+  let lastPeso = null;
+  const variantIdx = {};
+
+  function selectGender(g) {
+    currentGender = g;
+    document.getElementById('btn-masc').classList.toggle('active', g === 'M');
+    document.getElementById('btn-fem').classList.toggle('active',  g === 'F');
+    if (lastCls && lastPeso) showMenu(lastCls, lastPeso);
+  }
+
+  const menus = {
+    /* ── MASCULINO ── */
+    M_abaixo: [
+     {
+      title: 'Cardápio para Ganhar Peso — Masculino',
+      kcal:  'Meta: ~2.800 kcal/dia',
+      meals: [
+        { time: 'Café da manhã', kcal: '~600 kcal', items: [
+          { food: 'Vitamina de banana + leite integral + aveia + mel', grams: '150g + 200ml + 40g + 10g' },
+          { food: '2 ovos mexidos + queijo minas frescal', grams: '100g + 30g' },
+          { food: 'Torradas integrais (2 un.)', grams: '40g' },
+        ]},
+        { time: 'Lanche manhã', kcal: '~380 kcal', items: [
+          { food: 'Mix de castanhas + frutas secas', grams: '30g + 20g' },
+          { food: 'Iogurte integral + mel',          grams: '170g + 15g' },
+        ]},
+        { time: 'Almoço', kcal: '~800 kcal', items: [
+          { food: 'Arroz integral cozido',            grams: '150g' },
+          { food: 'Feijão cozido',                    grams: '80g' },
+          { food: 'Frango grelhado',                  grams: '150g' },
+          { food: 'Batata-doce cozida',               grams: '120g' },
+          { food: 'Salada (folhas + legumes) + azeite', grams: '100g + 10ml' },
+        ]},
+        { time: 'Lanche tarde', kcal: '~420 kcal', items: [
+          { food: 'Tapioca + queijo + presunto', grams: '60g + 40g + 40g' },
+          { food: 'Suco de fruta natural',       grams: '300ml' },
+        ]},
+        { time: 'Jantar', kcal: '~600 kcal', items: [
+          { food: 'Macarrão integral cozido', grams: '200g' },
+          { food: 'Atum em conserva',         grams: '100g' },
+          { food: 'Legumes refogados',        grams: '100g' },
+          { food: 'Leite integral',           grams: '200ml' },
+        ]},
+      ],
+     },
+     {
+      title: 'Cardápio para Ganhar Peso — Masculino',
+      kcal:  'Meta: ~2.800 kcal/dia',
+      meals: [
+        { time: 'Café da manhã', kcal: '~600 kcal', items: [
+          { food: 'Pão francês integral + pasta de amendoim', grams: '80g + 40g' },
+          { food: '3 ovos mexidos',                           grams: '180g' },
+          { food: 'Suco de manga natural',                    grams: '250ml' },
+        ]},
+        { time: 'Lanche manhã', kcal: '~380 kcal', items: [
+          { food: 'Tapioca + queijo coalho',    grams: '60g + 50g' },
+          { food: 'Banana + iogurte grego',     grams: '120g + 130g' },
+        ]},
+        { time: 'Almoço', kcal: '~800 kcal', items: [
+          { food: 'Arroz branco cozido',        grams: '150g' },
+          { food: 'Lentilha cozida',            grams: '80g' },
+          { food: 'Bife grelhado (coxão mole)', grams: '180g' },
+          { food: 'Inhame cozido',              grams: '100g' },
+          { food: 'Salada + azeite',            grams: '100g + 10ml' },
+        ]},
+        { time: 'Lanche tarde', kcal: '~420 kcal', items: [
+          { food: 'Pão integral + pasta de amendoim', grams: '60g + 40g' },
+          { food: 'Leite integral',                   grams: '300ml' },
+        ]},
+        { time: 'Jantar', kcal: '~600 kcal', items: [
+          { food: 'Frango desfiado ao molho de tomate', grams: '180g' },
+          { food: 'Arroz integral cozido',              grams: '120g' },
+          { food: 'Legumes refogados',                  grams: '100g' },
+          { food: 'Suco de abacate com leite',          grams: '200ml' },
+        ]},
+      ],
+     },
+    ],
+    M_normal: [
+     {
+      title: 'Cardápio para Manter o Peso — Masculino',
+      kcal:  'Meta: ~2.200 kcal/dia',
+      meals: [
+        { time: 'Café da manhã', kcal: '~500 kcal', items: [
+          { food: 'Pão integral (2 fatias) + queijo branco', grams: '60g + 50g' },
+          { food: '2 ovos cozidos',                          grams: '120g' },
+          { food: 'Suco de laranja natural',                 grams: '250ml' },
+        ]},
+        { time: 'Lanche manhã', kcal: '~220 kcal', items: [
+          { food: 'Banana ou maçã',    grams: '120g / 150g' },
+          { food: 'Iogurte desnatado', grams: '170g' },
+        ]},
+        { time: 'Almoço', kcal: '~700 kcal', items: [
+          { food: 'Arroz cozido',    grams: '120g' },
+          { food: 'Feijão cozido',   grams: '80g' },
+          { food: 'Frango grelhado', grams: '150g' },
+          { food: 'Legumes cozidos', grams: '100g' },
+          { food: 'Salada + azeite', grams: '100g + 10ml' },
+        ]},
+        { time: 'Lanche tarde', kcal: '~280 kcal', items: [
+          { food: 'Castanhas do Pará', grams: '40g' },
+          { food: 'Maçã ou banana',    grams: '150g / 120g' },
+        ]},
+        { time: 'Jantar', kcal: '~500 kcal', items: [
+          { food: 'Omelete (3 ovos) + legumes', grams: '180g + 80g' },
+          { food: 'Arroz integral cozido',      grams: '80g' },
+          { food: 'Salada verde + azeite',      grams: '100g + 10ml' },
+        ]},
+      ],
+     },
+     {
+      title: 'Cardápio para Manter o Peso — Masculino',
+      kcal:  'Meta: ~2.200 kcal/dia',
+      meals: [
+        { time: 'Café da manhã', kcal: '~500 kcal', items: [
+          { food: 'Aveia + leite desnatado + mel',  grams: '60g + 250ml + 10g' },
+          { food: 'Banana amassada',                grams: '120g' },
+          { food: '2 ovos mexidos',                 grams: '120g' },
+        ]},
+        { time: 'Lanche manhã', kcal: '~220 kcal', items: [
+          { food: 'Iogurte grego natural',   grams: '170g' },
+          { food: 'Mix de frutas vermelhas', grams: '100g' },
+        ]},
+        { time: 'Almoço', kcal: '~700 kcal', items: [
+          { food: 'Macarrão integral cozido',          grams: '120g' },
+          { food: 'Frango ao molho de tomate natural', grams: '150g' },
+          { food: 'Salada + azeite',                   grams: '100g + 10ml' },
+        ]},
+        { time: 'Lanche tarde', kcal: '~280 kcal', items: [
+          { food: 'Pão integral + pasta de amendoim', grams: '50g + 30g' },
+          { food: 'Maçã',                             grams: '150g' },
+        ]},
+        { time: 'Jantar', kcal: '~500 kcal', items: [
+          { food: 'Peixe assado (tilápia)',  grams: '180g' },
+          { food: 'Purê de batata-doce',     grams: '120g' },
+          { food: 'Brócolis cozido no vapor', grams: '100g' },
+        ]},
+      ],
+     },
+    ],
+    M_emagrecer: [
+     {
+      title: 'Cardápio para Emagrecer — Masculino',
+      kcal:  'Meta: ~1.600 kcal/dia',
+      meals: [
+        { time: 'Café da manhã', kcal: '~350 kcal', items: [
+          { food: 'Iogurte desnatado + frutas picadas', grams: '170g + 120g' },
+          { food: 'Granola light',                      grams: '25g' },
+          { food: 'Chá verde sem açúcar',               grams: '300ml' },
+        ]},
+        { time: 'Lanche manhã', kcal: '~120 kcal', items: [
+          { food: 'Maçã ou pera', grams: '180g' },
+        ]},
+        { time: 'Almoço', kcal: '~620 kcal', items: [
+          { food: 'Arroz integral cozido',    grams: '100g' },
+          { food: 'Feijão cozido',            grams: '80g' },
+          { food: 'Peixe grelhado (tilápia)', grams: '180g' },
+          { food: 'Salada farta sem molho',   grams: '150g' },
+        ]},
+        { time: 'Lanche tarde', kcal: '~140 kcal', items: [
+          { food: 'Cenoura + pepino em palitos', grams: '100g + 80g' },
+          { food: 'Homus',                       grams: '40g' },
+        ]},
+        { time: 'Jantar', kcal: '~370 kcal', items: [
+          { food: 'Sopa de legumes + frango desfiado', grams: '350ml + 100g' },
+          { food: 'Salada verde + limão',              grams: '100g + ½ un.' },
+        ]},
+      ],
+     },
+     {
+      title: 'Cardápio para Emagrecer — Masculino',
+      kcal:  'Meta: ~1.600 kcal/dia',
+      meals: [
+        { time: 'Café da manhã', kcal: '~350 kcal', items: [
+          { food: 'Tapioca light + queijo branco',  grams: '50g + 50g' },
+          { food: 'Mamão ou melancia',              grams: '150g' },
+          { food: 'Café preto sem açúcar',          grams: '200ml' },
+        ]},
+        { time: 'Lanche manhã', kcal: '~120 kcal', items: [
+          { food: 'Castanhas do Pará (3 un.)', grams: '15g' },
+          { food: 'Água de coco',              grams: '250ml' },
+        ]},
+        { time: 'Almoço', kcal: '~620 kcal', items: [
+          { food: 'Quinoa cozida',       grams: '80g' },
+          { food: 'Frango grelhado',     grams: '180g' },
+          { food: 'Legumes assados',     grams: '150g' },
+          { food: 'Salada farta + limão', grams: '150g + ½ un.' },
+        ]},
+        { time: 'Lanche tarde', kcal: '~140 kcal', items: [
+          { food: 'Iogurte desnatado',   grams: '140g' },
+          { food: 'Frutas vermelhas',    grams: '80g' },
+        ]},
+        { time: 'Jantar', kcal: '~370 kcal', items: [
+          { food: 'Omelete (2 ovos) + espinafre', grams: '120g + 100g' },
+          { food: 'Salada de folhas verdes',      grams: '100g' },
+          { food: 'Azeite + limão',               grams: '8ml + ½ un.' },
+        ]},
+      ],
+     },
+    ],
+
+    /* ── FEMININO ── */
+    F_abaixo: [
+     {
+      title: 'Cardápio para Ganhar Peso — Feminino',
+      kcal:  'Meta: ~2.200 kcal/dia',
+      meals: [
+        { time: 'Café da manhã', kcal: '~500 kcal', items: [
+          { food: 'Vitamina de banana + leite integral + aveia + mel', grams: '120g + 180ml + 30g + 10g' },
+          { food: '2 ovos mexidos + queijo minas frescal', grams: '100g + 25g' },
+          { food: 'Torrada integral (1 un.)',              grams: '20g' },
+        ]},
+        { time: 'Lanche manhã', kcal: '~280 kcal', items: [
+          { food: 'Mix de castanhas + frutas secas', grams: '25g + 15g' },
+          { food: 'Iogurte integral + mel',          grams: '170g + 10g' },
+        ]},
+        { time: 'Almoço', kcal: '~620 kcal', items: [
+          { food: 'Arroz integral cozido', grams: '120g' },
+          { food: 'Feijão cozido',         grams: '70g' },
+          { food: 'Frango grelhado',       grams: '120g' },
+          { food: 'Batata-doce cozida',    grams: '100g' },
+          { food: 'Salada + azeite',       grams: '100g + 10ml' },
+        ]},
+        { time: 'Lanche tarde', kcal: '~330 kcal', items: [
+          { food: 'Tapioca + queijo + presunto', grams: '50g + 30g + 30g' },
+          { food: 'Suco de fruta natural',       grams: '250ml' },
+        ]},
+        { time: 'Jantar', kcal: '~470 kcal', items: [
+          { food: 'Macarrão integral cozido', grams: '150g' },
+          { food: 'Atum em conserva',         grams: '80g' },
+          { food: 'Legumes refogados',        grams: '100g' },
+          { food: 'Leite integral',           grams: '200ml' },
+        ]},
+      ],
+     },
+     {
+      title: 'Cardápio para Ganhar Peso — Feminino',
+      kcal:  'Meta: ~2.200 kcal/dia',
+      meals: [
+        { time: 'Café da manhã', kcal: '~500 kcal', items: [
+          { food: 'Panqueca integral + mel',    grams: '80g + 15g' },
+          { food: '2 ovos mexidos',             grams: '100g' },
+          { food: 'Leite integral',             grams: '200ml' },
+        ]},
+        { time: 'Lanche manhã', kcal: '~280 kcal', items: [
+          { food: 'Abacate amassado + granola', grams: '80g + 20g' },
+          { food: 'Iogurte integral',           grams: '130g' },
+        ]},
+        { time: 'Almoço', kcal: '~620 kcal', items: [
+          { food: 'Arroz branco cozido', grams: '100g' },
+          { food: 'Feijão cozido',       grams: '60g' },
+          { food: 'Frango grelhado',     grams: '130g' },
+          { food: 'Legumes cozidos',     grams: '100g' },
+          { food: 'Azeite',             grams: '8ml' },
+        ]},
+        { time: 'Lanche tarde', kcal: '~330 kcal', items: [
+          { food: 'Tapioca + queijo branco',  grams: '50g + 35g' },
+          { food: 'Suco de laranja natural',  grams: '250ml' },
+        ]},
+        { time: 'Jantar', kcal: '~470 kcal', items: [
+          { food: 'Macarrão integral + frango ao molho', grams: '130g + 120g' },
+          { food: 'Legumes refogados + azeite',          grams: '100g + 8ml' },
+        ]},
+      ],
+     },
+    ],
+    F_normal: [
+     {
+      title: 'Cardápio para Manter o Peso — Feminino',
+      kcal:  'Meta: ~1.800 kcal/dia',
+      meals: [
+        { time: 'Café da manhã', kcal: '~380 kcal', items: [
+          { food: 'Pão integral (1 fatia) + queijo branco', grams: '30g + 35g' },
+          { food: 'Ovo cozido (1 un.)',                     grams: '60g' },
+          { food: 'Suco de laranja natural',                grams: '200ml' },
+        ]},
+        { time: 'Lanche manhã', kcal: '~160 kcal', items: [
+          { food: 'Banana ou maçã',    grams: '100g / 130g' },
+          { food: 'Iogurte desnatado', grams: '140g' },
+        ]},
+        { time: 'Almoço', kcal: '~560 kcal', items: [
+          { food: 'Arroz cozido',    grams: '80g' },
+          { food: 'Feijão cozido',   grams: '70g' },
+          { food: 'Frango grelhado', grams: '100g' },
+          { food: 'Legumes cozidos', grams: '100g' },
+          { food: 'Salada + azeite', grams: '100g + 8ml' },
+        ]},
+        { time: 'Lanche tarde', kcal: '~200 kcal', items: [
+          { food: 'Castanhas do Pará', grams: '25g' },
+          { food: 'Maçã ou banana',    grams: '130g / 100g' },
+        ]},
+        { time: 'Jantar', kcal: '~500 kcal', items: [
+          { food: 'Omelete (2 ovos) + legumes', grams: '120g + 80g' },
+          { food: 'Salada verde + azeite',      grams: '100g + 8ml' },
+        ]},
+      ],
+     },
+     {
+      title: 'Cardápio para Manter o Peso — Feminino',
+      kcal:  'Meta: ~1.800 kcal/dia',
+      meals: [
+        { time: 'Café da manhã', kcal: '~380 kcal', items: [
+          { food: 'Aveia + leite desnatado + mel',  grams: '40g + 200ml + 8g' },
+          { food: 'Mix de frutas (morango, kiwi)',  grams: '120g' },
+        ]},
+        { time: 'Lanche manhã', kcal: '~160 kcal', items: [
+          { food: 'Iogurte desnatado + frutas vermelhas', grams: '140g + 80g' },
+        ]},
+        { time: 'Almoço', kcal: '~560 kcal', items: [
+          { food: 'Quinoa cozida',       grams: '60g' },
+          { food: 'Frango grelhado',     grams: '110g' },
+          { food: 'Legumes assados',     grams: '120g' },
+          { food: 'Salada + azeite',     grams: '100g + 8ml' },
+        ]},
+        { time: 'Lanche tarde', kcal: '~200 kcal', items: [
+          { food: 'Pão integral + queijo branco', grams: '30g + 30g' },
+          { food: 'Maçã',                         grams: '130g' },
+        ]},
+        { time: 'Jantar', kcal: '~500 kcal', items: [
+          { food: 'Sopa de legumes densa', grams: '350ml' },
+          { food: 'Ovo pochê',             grams: '60g' },
+          { food: 'Salada verde + limão',  grams: '100g + ½ un.' },
+        ]},
+      ],
+     },
+    ],
+    F_emagrecer: [
+     {
+      title: 'Cardápio para Emagrecer — Feminino',
+      kcal:  'Meta: ~1.200 kcal/dia',
+      meals: [
+        { time: 'Café da manhã', kcal: '~240 kcal', items: [
+          { food: 'Iogurte desnatado + frutas picadas', grams: '140g + 100g' },
+          { food: 'Granola light',                      grams: '15g' },
+          { food: 'Chá verde sem açúcar',               grams: '300ml' },
+        ]},
+        { time: 'Lanche manhã', kcal: '~60 kcal', items: [
+          { food: 'Maçã ou pera', grams: '120g' },
+        ]},
+        { time: 'Almoço', kcal: '~450 kcal', items: [
+          { food: 'Arroz integral cozido',    grams: '60g' },
+          { food: 'Feijão cozido',            grams: '50g' },
+          { food: 'Peixe grelhado (tilápia)', grams: '130g' },
+          { food: 'Salada farta sem molho',   grams: '150g' },
+        ]},
+        { time: 'Lanche tarde', kcal: '~100 kcal', items: [
+          { food: 'Cenoura + pepino em palitos', grams: '80g + 80g' },
+          { food: 'Homus',                       grams: '30g' },
+        ]},
+        { time: 'Jantar', kcal: '~350 kcal', items: [
+          { food: 'Sopa de legumes + frango desfiado', grams: '300ml + 70g' },
+          { food: 'Salada verde + limão',              grams: '100g + ½ un.' },
+        ]},
+      ],
+     },
+     {
+      title: 'Cardápio para Emagrecer — Feminino',
+      kcal:  'Meta: ~1.200 kcal/dia',
+      meals: [
+        { time: 'Café da manhã', kcal: '~240 kcal', items: [
+          { food: 'Omelete light (2 ovos + espinafre)', grams: '120g + 50g' },
+          { food: 'Maçã',                               grams: '120g' },
+          { food: 'Chá verde sem açúcar',               grams: '300ml' },
+        ]},
+        { time: 'Lanche manhã', kcal: '~60 kcal', items: [
+          { food: 'Frutas vermelhas (morango, mirtilo)', grams: '100g' },
+        ]},
+        { time: 'Almoço', kcal: '~450 kcal', items: [
+          { food: 'Quinoa cozida',       grams: '50g' },
+          { food: 'Frango grelhado',     grams: '130g' },
+          { food: 'Legumes assados',     grams: '150g' },
+        ]},
+        { time: 'Lanche tarde', kcal: '~100 kcal', items: [
+          { food: 'Iogurte desnatado', grams: '140g' },
+          { food: 'Pepino fatiado',    grams: '80g' },
+        ]},
+        { time: 'Jantar', kcal: '~350 kcal', items: [
+          { food: 'Peixe assado (merluza)',  grams: '140g' },
+          { food: 'Brócolis + cenoura',      grams: '100g + 60g' },
+          { food: 'Azeite + limão',          grams: '8ml + ½ un.' },
+        ]},
+      ],
+     },
+    ],
+  };
+
+  function getMenuKey(cls) {
+    if (cls === 'normal')  return currentGender + '_normal';
+    if (cls === 'abaixo')  return currentGender + '_abaixo';
+    return currentGender + '_emagrecer';
+  }
+
+  function atualizarCardapio() {
+    if (!lastCls || !lastPeso) return;
+    const key      = getMenuKey(lastCls);
+    const variants = menus[key];
+    const cur      = variantIdx[key] ?? 0;
+    variantIdx[key] = (cur + 1) % variants.length;
+    renderMenu(variants[variantIdx[key]], lastPeso);
+  }
+
+  function renderMenu(data, peso) {
+    document.getElementById('menu-title').textContent = data.title;
+    document.getElementById('menu-kcal').textContent  = data.kcal;
+
+    const ul = document.getElementById('menu-meals');
+    ul.innerHTML = data.meals.map(m =>
+      `<li>
+        <span class="meal-time">${m.time}</span>
+        <div class="meal-items">
+          ${m.items.map(it =>
+            `<div class="meal-item">
+              <span class="meal-item-food">${it.food}</span>
+              <span class="meal-item-grams">${it.grams}</span>
+            </div>`
+          ).join('')}
+        </div>
+        <span class="meal-kcal-badge">${m.kcal}</span>
+      </li>`
+    ).join('');
+
+    const litros = (peso * 0.035).toFixed(1).replace('.', ',');
+    const copos  = Math.round(peso * 0.035 / 0.25);
+    document.getElementById('water-amount').textContent = `${litros} L / dia (~${copos} copos de 250 ml)`;
+
+    document.getElementById('menu').classList.remove('hidden');
+  }
+
+  function showMenu(cls, peso) {
+    lastCls  = cls;
+    lastPeso = peso;
+    const key = getMenuKey(cls);
+    if (!(key in variantIdx)) variantIdx[key] = 0;
+    renderMenu(menus[key][variantIdx[key]], peso);
+    showExercises(cls);
+  }
+
+  function classify(imc) {
+    return classifications.find(c => imc < c.max);
+  }
+
+  function calcular() {
+    const pesoInput   = document.getElementById('peso');
+    const alturaInput = document.getElementById('altura');
+    const errorDiv    = document.getElementById('error');
+    const resultDiv   = document.getElementById('result');
+
+    const peso   = parseFloat(pesoInput.value.replace(',', '.'));
+    const altura = parseFloat(alturaInput.value.replace(',', '.'));
+
+    errorDiv.style.display = 'none';
+    resultDiv.className = 'result hidden';
+
+    if (!pesoInput.value || !alturaInput.value) {
+      showError('Por favor, preencha todos os campos.');
+      return;
+    }
+    if (isNaN(peso) || peso <= 0 || peso > 500) {
+      showError('Informe um peso válido (entre 1 e 500 kg).');
+      return;
+    }
+    if (isNaN(altura) || altura < 0.5 || altura > 3) {
+      showError('Informe uma altura válida (entre 0,50 e 3,00 m).');
+      return;
+    }
+
+    const imc = peso / (altura * altura);
+    const classification = classify(imc);
+
+    document.getElementById('result-imc').textContent   = imc.toFixed(1).replace('.', ',');
+    document.getElementById('result-label').textContent = classification.label;
+    document.getElementById('result-desc').textContent  = classification.desc;
+
+    resultDiv.className = 'result';
+
+    applyTheme(getThemeKey(classification.cls));
+    showFigure(classification.cls);
+    showMenu(classification.cls, peso);
+    highlightTableRow(classification.cls);
+  }
+
+  function showError(msg) {
+    const errorDiv = document.getElementById('error');
+    errorDiv.textContent = msg;
+    errorDiv.style.display = 'block';
+  }
+
+  function showFigure(cls) {
+    document.getElementById('fig-slim').style.display  = 'none';
+    document.getElementById('fig-thin').style.display  = 'none';
+    document.getElementById('fig-obese').style.display = 'none';
+    if (cls === 'normal')      document.getElementById('fig-slim').style.display  = 'block';
+    else if (cls === 'abaixo') document.getElementById('fig-thin').style.display  = 'block';
+    else                       document.getElementById('fig-obese').style.display = 'block';
+  }
+
+  function highlightTableRow(cls) {
+    document.querySelectorAll('#table-ref tr').forEach(row => {
+      row.classList.toggle('active-row', row.dataset.class === cls);
+    });
+  }
+
+  function limpar() {
+    document.getElementById('peso').value    = '';
+    document.getElementById('altura').value  = '';
+    document.getElementById('error').style.display = 'none';
+    document.getElementById('result').className = 'result hidden';
+    document.getElementById('fig-slim').style.display  = 'none';
+    document.getElementById('fig-thin').style.display  = 'none';
+    document.getElementById('fig-obese').style.display = 'none';
+    document.getElementById('menu').classList.add('hidden');
+    document.getElementById('exercises').classList.add('hidden');
+    document.querySelectorAll('#table-ref tr').forEach(r => r.classList.remove('active-row'));
+    applyTheme('default');
+  }
+
+  document.getElementById('peso').addEventListener('keydown',   e => { if (e.key === 'Enter') calcular(); });
+  document.getElementById('altura').addEventListener('keydown', e => { if (e.key === 'Enter') calcular(); });
+
+  /* ══════════════════════════════════════════════
+     CALISTHENICS WORKOUT DATA
+  ══════════════════════════════════════════════ */
+  const workouts = {
+    leve: {
+      label: 'Iniciante', labelColor: '#22C55E',
+      time: '~25 min', rounds: 2, rest: '60s entre exercícios · 90s entre rounds',
+      warmup: [
+        { n: 'Marcha no lugar',       d: '60 seg',    t: 'Levante os joelhos até a altura do quadril; braços em balanço natural, respire pelo nariz' },
+        { n: 'Rotação de braços',     d: '30 seg',    t: 'Círculos lentos para frente e para trás; ombros relaxados, não force a amplitude' },
+        { n: 'Agachamento lento',     d: '10 reps',   t: 'Sem peso, desça devagar (3s) até onde confortar; pés na largura dos ombros' },
+        { n: 'Inclinação lateral',    d: '8 cada',    t: 'Deslize a mão pela lateral da coxa; não incline o tronco para frente' },
+        { n: 'Elevação de joelhos',   d: '40 seg',    t: 'Alternado, ritmo confortável; use uma parede para apoio se precisar' },
+      ],
+      circuit: [
+        { n: 'Agachamento com apoio na cadeira', d: '12 reps', t: 'Cadeira atrás para segurança; desça devagar (2s), levante em 1s; joelhos alinhados com os pés' },
+        { n: 'Flexão na parede',                 d: '10 reps', t: 'Mãos na parede na altura dos ombros; corpo reto como uma prancha, cuidado para não arquear a lombar' },
+        { n: 'Prancha no joelho',                d: '20 seg',  t: 'Antebraços e joelhos no chão; abdômen contraído, não deixe o quadril cair ou subir' },
+        { n: 'Afundo com apoio',                 d: '8 cada',  t: 'Segure numa parede; passo largo à frente, joelho de trás quase toca o chão, tronco ereto' },
+        { n: 'Abdominal básico',                 d: '12 reps', t: 'Deitado, mãos na nuca sem puxar o pescoço; suba apenas até sentir o abdômen contrair (30°)' },
+        { n: 'Elevação de panturrilha',          d: '15 reps', t: 'Em pé (apoie na parede); suba na ponta dos pés em 2s, desça em 2s — controle é fundamental' },
+      ],
+      cooldown: [
+        { n: 'Alongamento de isquiotibiais', d: '30 seg cada', t: 'Deitado, puxe uma perna esticada em direção ao peito com ambas as mãos; respire fundo' },
+        { n: 'Alongamento de quadríceps',    d: '30 seg cada', t: 'Em pé (com apoio), dobre o joelho e segure o pé próximo ao glúteo; mantenha joelhos juntos' },
+        { n: 'Alongamento de ombros',        d: '20 seg cada', t: 'Traga um braço esticado em frente ao peito e pressione com o outro braço' },
+        { n: 'Respiração profunda',          d: '5 ciclos',    t: 'Inspire pelo nariz (4s) → segure (2s) → expire pela boca (6s) — acalma o sistema nervoso' },
+      ],
+    },
+    moderado: {
+      label: 'Intermediário', labelColor: '#F59E0B',
+      time: '~30 min', rounds: 3, rest: '30s entre exercícios · 60s entre rounds',
+      warmup: [
+        { n: 'Jumping jack leve',           d: '45 seg',  t: 'Ritmo confortável; se houver desconforto nos joelhos, substitua por marcha no lugar' },
+        { n: 'Rotação de ombros e pescoço', d: '30 seg',  t: 'Círculos lentos; solte a tensão acumulada antes de exigir os músculos' },
+        { n: 'Agachamento dinâmico',        d: '12 reps', t: 'Desça e suba em ritmo controlado; braços à frente para equilíbrio, pés levemente abertos' },
+        { n: 'Abertura de quadril',         d: '8 cada',  t: 'Em pé, eleve o joelho e faça um círculo para fora (como uma catraca); ativa adutores e glúteos' },
+        { n: 'Joelhada alternada',          d: '45 seg',  t: 'Toque o joelho com a mão oposta em ritmo moderado; core ativado durante todo o movimento' },
+      ],
+      circuit: [
+        { n: 'Agachamento completo',  d: '15 reps', t: 'Desça até as coxas ficarem paralelas ao chão; joelhos não ultrapassam muito os pés, peso no calcanhar' },
+        { n: 'Flexão tradicional',    d: '10 reps', t: 'Corpo reto da cabeça ao calcanhar; se necessário, adapte nos joelhos sem perder o alinhamento' },
+        { n: 'Prancha frontal',       d: '30 seg',  t: 'Antebraços e pontas dos pés; quadril nivelado, olhar para o chão — não bloqueie a respiração' },
+        { n: 'Afundo alternado',      d: '10 cada', t: 'Passo grande à frente; joelho de trás quase toca o chão, tronco ereto, empurre o chão para subir' },
+        { n: 'Abdominal bicicleta',   d: '20 reps', t: 'Cotovelo vai em direção ao joelho oposto; controle o ritmo, não acelere — qualidade > velocidade' },
+        { n: 'Mountain climber',      d: '20 reps', t: 'Prancha alta, joelhos alternados ao peito em ritmo controlado; quadril alinhado, não suba o quadril' },
+      ],
+      cooldown: [
+        { n: 'Alongamento de isquiotibiais', d: '30 seg cada', t: 'Sentado, uma perna esticada à frente; incline o tronco mantendo as costas retas (não arredonde)' },
+        { n: 'Alongamento de quadríceps',    d: '30 seg cada', t: 'Em pé, dobre o joelho e segure o pé; equilíbrio num pé só — use parede se necessário' },
+        { n: 'Abertura de peito e ombros',   d: '30 seg',      t: 'Mãos entrelaçadas atrás; abra o peito, aproxime as escápulas, olhe levemente para cima' },
+        { n: 'Posição da criança (yoga)',     d: '30 seg',      t: 'Joelhos afastados, braços esticados à frente, testa no chão; inspire profundamente pelo nariz' },
+        { n: 'Respiração profunda',           d: '5 ciclos',    t: 'Inspire (4s) → segure (2s) → expire (6s) — volta o sistema nervoso ao repouso' },
+      ],
+    },
+    intenso: {
+      label: 'Avançado', labelColor: '#EF4444',
+      time: '~30 min', rounds: 3, rest: '15s entre exercícios · 45s entre rounds',
+      warmup: [
+        { n: 'Jumping jack',             d: '60 seg',  t: 'Ritmo moderado no início, aumente nos últimos 20s; ative o core e respire pelo nariz' },
+        { n: 'Rotação de tronco',        d: '30 seg',  t: 'Pés afastados, braços abertos; gire o tronco de forma fluida e progressivamente mais ampla' },
+        { n: 'Agachamento dinâmico',     d: '15 reps', t: 'Ritmo mais acelerado que o habitual; foco na ativação dos glúteos no momento de subir' },
+        { n: 'Hip hinge',                d: '10 reps', t: 'Incline o tronco à frente como uma dobradiça no quadril; costas retas, isquiotibiais tensionados' },
+        { n: 'Corrida com joelhos altos', d: '45 seg', t: 'Joelhos acima da cintura, braços em movimento vigoroso; core totalmente ativado' },
+      ],
+      circuit: [
+        { n: 'Agachamento com salto',   d: '12 reps', t: 'Desça até 90°, salte explosivamente; aterrisse suavemente nos dois pés com joelhos levemente flexionados' },
+        { n: 'Flexão explosiva',        d: '12 reps', t: 'Desça controlado (2s), suba com força; mãos podem sair levemente do chão no ponto máximo' },
+        { n: 'Prancha lateral',         d: '20s cada', t: 'Antebraço + pés empilhados (ou um à frente); quadril elevado, corpo completamente reto' },
+        { n: 'Burpee',                  d: '8 reps',  t: 'Agache → mãos no chão → pule pernas para trás → flexão → retorne → salte com braços acima' },
+        { n: 'Abdominal V-sit',         d: '12 reps', t: 'Deitado, eleve pernas e tronco simultaneamente formando um V; desça sem tocar o chão' },
+        { n: 'Triceps dip na cadeira',  d: '12 reps', t: 'Mãos na borda de uma cadeira estável; desça até cotovelos a 90°, suba contraindo o tríceps' },
+        { n: 'Mountain climber rápido', d: '30 reps', t: 'Velocidade máxima; quadril alinhado, abdômen contraído — não deixe o quadril subir nem descer' },
+      ],
+      cooldown: [
+        { n: 'Alongamento de isquiotibiais', d: '30 seg cada', t: 'Sentado, uma perna esticada; incline o tronco à frente sem arredondar as costas, respire fundo' },
+        { n: 'Alongamento de quadríceps',    d: '30 seg cada', t: 'Deitado de lado, puxe o pé ao glúteo; joelhos juntos, quadril ligeiramente projetado à frente' },
+        { n: 'Cobra (yoga)',                 d: '30 seg',      t: 'Deitado de bruços, mãos ao lado do peito; empurre o chão e eleve o tronco — abertura de peito' },
+        { n: 'Posição da criança',           d: '30 seg',      t: 'Joelhos afastados, braços à frente, testa no chão; respire profundamente — solte toda a tensão' },
+        { n: 'Rolamento de pescoço lento',   d: '30 seg',      t: 'Semicírculos suaves de orelha a orelha (nunca para trás); solte o trapézio e o pescoço' },
+        { n: 'Respiração profunda',          d: '5 ciclos',    t: 'Inspire (4s) → segure (2s) → expire (6s) — recuperação completa do sistema nervoso' },
+      ],
+    },
+  };
+
+  function getWorkoutLevel(cls) {
+    if (cls === 'normal')   return 'intenso';
+    if (cls === 'sobrepeso' || cls === 'obeso1') return 'moderado';
+    return 'leve';
+  }
+
+  function showExercises(cls) {
+    const level   = getWorkoutLevel(cls);
+    const workout = workouts[level];
+
+    document.getElementById('ex-level').textContent       = workout.label;
+    document.getElementById('ex-level').style.background  = workout.labelColor;
+    document.getElementById('ex-time').textContent        = workout.time;
+    document.getElementById('ex-rounds-info').textContent =
+      `${workout.rounds} rounds · ${workout.rest}`;
+
+    const renderList = (id, items) => {
+      document.getElementById(id).innerHTML = items.map(ex =>
+        `<li class="ex-item">
+          <div class="ex-item-top">
+            <span class="ex-item-dot"></span>
+            <span class="ex-item-name">${ex.n}</span>
+            <span class="ex-item-reps">${ex.d}</span>
+          </div>
+          <p class="ex-item-tip">${ex.t}</p>
+        </li>`
+      ).join('');
+    };
+
+    renderList('ex-warmup',   workout.warmup);
+    renderList('ex-circuit',  workout.circuit);
+    renderList('ex-cooldown', workout.cooldown);
+
+    document.getElementById('exercises').classList.remove('hidden');
+  }
+
+  /* ══════════════════════════════════════════════
+     7-DAY MEAL PLAN DATA
+     Structure: { meta, objetivo, days: [{cafe,l1,alm,l2,jan}] }
+     each meal: { k: 'kcal', i: 'food; food; ...' }
+  ══════════════════════════════════════════════ */
+  const weekMenus = {
+    M_abaixo: { meta:'~2.800 kcal/dia', objetivo:'Ganhar Peso', genero:'Masculino', days:[
+      {cafe:{k:'~600 kcal',i:'Vitamina de banana+leite integral+aveia (40g)+mel; 2 ovos mexidos+queijo minas frescal (30g); Torradas integrais x2 (40g)'},l1:{k:'~380 kcal',i:'Mix de castanhas+frutas secas (50g); Iogurte integral+mel (185g)'},alm:{k:'~800 kcal',i:'Arroz integral (150g); Feijão cozido (80g); Frango grelhado (150g); Batata-doce (120g); Salada+azeite'},l2:{k:'~420 kcal',i:'Tapioca+queijo+presunto (140g); Suco de fruta natural (300ml)'},jan:{k:'~600 kcal',i:'Macarrão integral (200g); Atum em conserva (100g); Legumes refogados (100g); Leite integral (200ml)'}},
+      {cafe:{k:'~600 kcal',i:'Pão francês integral+pasta de amendoim (40g); 3 ovos mexidos (180g); Suco de manga natural (250ml)'},l1:{k:'~380 kcal',i:'Tapioca+queijo coalho (110g); Banana+iogurte grego (250g)'},alm:{k:'~800 kcal',i:'Arroz branco (150g); Lentilha cozida (80g); Bife grelhado coxão mole (180g); Inhame cozido (100g); Salada+azeite'},l2:{k:'~420 kcal',i:'Pão integral+pasta de amendoim (100g); Leite integral (300ml)'},jan:{k:'~600 kcal',i:'Frango desfiado ao molho de tomate; Arroz integral (120g); Legumes refogados; Suco de abacate com leite (200ml)'}},
+      {cafe:{k:'~600 kcal',i:'Aveia (60g)+leite integral (250ml)+banana (120g)+mel; Omelete (2 ovos) com queijo minas (30g)'},l1:{k:'~380 kcal',i:'Abacate amassado com limão (100g); Mix de castanhas (30g); Iogurte integral (170g)'},alm:{k:'~800 kcal',i:'Arroz integral (150g); Grão-de-bico cozido (90g); Carne bovina moída grelhada (180g); Purê de batata-doce (120g); Salada+azeite'},l2:{k:'~420 kcal',i:'Tapioca (70g)+ovo mexido (60g)+queijo (30g); Suco de laranja natural (250ml)'},jan:{k:'~600 kcal',i:'Macarrão integral (200g); Frango ao molho natural (150g); Salada+azeite'}},
+      {cafe:{k:'~600 kcal',i:'Pão integral (80g)+pasta de amendoim (40g); 2 ovos estrelados (120g); Leite integral (250ml)'},l1:{k:'~380 kcal',i:'Banana (2 un.); Iogurte integral (170g); Granola (20g)'},alm:{k:'~800 kcal',i:'Arroz branco (150g); Feijão preto (80g); Peixe assado (180g); Batata cozida (120g); Salada+azeite'},l2:{k:'~420 kcal',i:'Nozes e amêndoas (40g); Maçã+banana (200g); Queijo minas (50g)'},jan:{k:'~600 kcal',i:'Risoto integral de frango (200g); Brócolis refogado (100g); Leite integral (200ml)'}},
+      {cafe:{k:'~600 kcal',i:'Vitamina de mamão+leite integral+aveia (300ml/60g); Tapioca+queijo+presunto (130g)'},l1:{k:'~380 kcal',i:'Pão de queijo assado (3 un., 120g); Iogurte integral (170g)'},alm:{k:'~800 kcal',i:'Arroz integral (150g); Feijão (80g); Frango ao curry (150g); Mandioca cozida (120g); Salada+azeite'},l2:{k:'~420 kcal',i:'Vitamina de abacate com leite+mel (300ml); Castanhas (20g)'},jan:{k:'~600 kcal',i:'Panqueca integral de frango+queijo (200g); Salada verde (100g); Leite integral (200ml)'}},
+      {cafe:{k:'~600 kcal',i:'Crepioca (2 ovos+tapioca 80g)+queijo (40g); Suco de acerola (300ml); Abacate (80g)'},l1:{k:'~380 kcal',i:'Sanduíche integral (pão 50g+frango 60g+queijo 30g); Suco de laranja (200ml)'},alm:{k:'~800 kcal',i:'Arroz integral (150g); Feijão (80g); Carne assada (180g); Inhame (100g); Salada+azeite'},l2:{k:'~420 kcal',i:'Vitamina de banana+leite integral (300ml); Bolacha integral (30g); Pasta de amendoim (20g)'},jan:{k:'~600 kcal',i:'Omelete de atum (3 ovos+atum 100g); Arroz integral (120g); Legumes refogados (100g)'}},
+      {cafe:{k:'~600 kcal',i:'Açaí na tigela (300g)+granola+frutas; 2 ovos mexidos (120g); Pão integral (40g)'},l1:{k:'~380 kcal',i:'Mix de frutas secas+castanhas (50g); Iogurte integral (170g)+mel (10g)'},alm:{k:'~800 kcal',i:'Arroz integral (150g); Feijão (80g); Salmão grelhado (180g); Batata-doce (120g); Salada+azeite'},l2:{k:'~420 kcal',i:'Tapioca+queijo+ovo (160g); Água de coco (300ml)'},jan:{k:'~600 kcal',i:'Sopa proteica de carne+legumes (400ml); Pão integral (50g); Iogurte integral (170g)'}},
+    ]},
+    M_normal: { meta:'~2.200 kcal/dia', objetivo:'Manter o Peso', genero:'Masculino', days:[
+      {cafe:{k:'~500 kcal',i:'Pão integral (60g)+queijo branco (50g); 2 ovos cozidos (120g); Suco de laranja (250ml)'},l1:{k:'~220 kcal',i:'Banana ou maçã (120g); Iogurte desnatado (170g)'},alm:{k:'~700 kcal',i:'Arroz cozido (120g); Feijão (80g); Frango grelhado (150g); Legumes cozidos (100g); Salada+azeite'},l2:{k:'~280 kcal',i:'Castanhas do Pará (40g); Maçã ou banana (150g)'},jan:{k:'~500 kcal',i:'Omelete (3 ovos)+legumes (80g); Arroz integral (80g); Salada+azeite'}},
+      {cafe:{k:'~500 kcal',i:'Aveia (60g)+leite desnatado (250ml)+mel; Banana (120g); 2 ovos mexidos (120g)'},l1:{k:'~220 kcal',i:'Iogurte grego natural (170g); Mix de frutas vermelhas (100g)'},alm:{k:'~700 kcal',i:'Macarrão integral (120g); Frango ao molho de tomate (130g); Salada+azeite'},l2:{k:'~280 kcal',i:'Pão integral (50g)+pasta de amendoim (30g); Maçã (150g)'},jan:{k:'~500 kcal',i:'Peixe assado tilápia (180g); Purê de batata-doce (120g); Brócolis no vapor (100g)'}},
+      {cafe:{k:'~500 kcal',i:'Tapioca (60g)+ovo (60g)+queijo (40g); Fruta (120g); Chá verde sem açúcar'},l1:{k:'~220 kcal',i:'Maçã (150g); Castanhas do Pará (25g)'},alm:{k:'~700 kcal',i:'Arroz integral (120g); Feijão (80g); Carne magra grelhada (150g); Legumes (100g); Salada+azeite'},l2:{k:'~280 kcal',i:'Iogurte desnatado (170g); Banana (120g)'},jan:{k:'~500 kcal',i:'Frango grelhado (150g); Arroz integral (60g); Salada farta+azeite'}},
+      {cafe:{k:'~500 kcal',i:'Vitamina de banana+leite desnatado+aveia (300ml/40g); Ovo cozido (60g)'},l1:{k:'~220 kcal',i:'Iogurte desnatado (170g); Granola light (20g)'},alm:{k:'~700 kcal',i:'Arroz (100g); Feijão (80g); Peixe grelhado (150g); Legumes assados (100g); Salada+azeite'},l2:{k:'~280 kcal',i:'Mix de nozes (30g); Maçã (150g)'},jan:{k:'~500 kcal',i:'Sopa de legumes+frango desfiado (400ml); Pão integral (40g)'}},
+      {cafe:{k:'~500 kcal',i:'Pão integral (60g)+queijo+presunto (80g); Suco de laranja (200ml); Ovo cozido'},l1:{k:'~220 kcal',i:'Banana (120g); Iogurte desnatado (170g)'},alm:{k:'~700 kcal',i:'Quinoa cozida (80g); Frango grelhado (150g); Legumes assados (120g); Salada+azeite'},l2:{k:'~280 kcal',i:'Castanhas (40g); Pera (150g)'},jan:{k:'~500 kcal',i:'Omelete (2 ovos)+espinafre+queijo; Arroz integral (60g); Salada+azeite'}},
+      {cafe:{k:'~500 kcal',i:'Aveia+leite+mel+morango (300ml/50g/80g); 2 ovos mexidos (120g)'},l1:{k:'~220 kcal',i:'Iogurte desnatado+frutas vermelhas (270g)'},alm:{k:'~700 kcal',i:'Arroz (120g); Feijão preto (80g); Carne bovina magra (150g); Legumes (100g); Salada+azeite'},l2:{k:'~280 kcal',i:'Maçã (150g); Queijo minas (40g)'},jan:{k:'~500 kcal',i:'Frango desfiado com legumes refogados (250g); Arroz integral (80g)'}},
+      {cafe:{k:'~500 kcal',i:'Tapioca (60g)+queijo branco (50g); Suco de laranja (200ml); Fruta (100g)'},l1:{k:'~220 kcal',i:'Banana (120g); Castanhas (25g)'},alm:{k:'~700 kcal',i:'Arroz (100g); Feijão (80g); Salmão grelhado (150g); Legumes cozidos (120g); Salada+azeite'},l2:{k:'~280 kcal',i:'Iogurte grego (170g)+mel (10g); Nozes (20g)'},jan:{k:'~500 kcal',i:'Omelete de atum (2 ovos+atum); Arroz (60g); Salada farta+azeite'}},
+    ]},
+    M_emagrecer: { meta:'~1.600 kcal/dia', objetivo:'Emagrecer', genero:'Masculino', days:[
+      {cafe:{k:'~350 kcal',i:'Iogurte desnatado (170g)+frutas picadas (120g); Granola light (25g); Chá verde sem açúcar'},l1:{k:'~120 kcal',i:'Maçã ou pera (180g)'},alm:{k:'~620 kcal',i:'Arroz integral (100g); Feijão (80g); Peixe grelhado tilápia (180g); Salada farta sem molho (150g)'},l2:{k:'~140 kcal',i:'Cenoura+pepino em palitos (180g); Homus (40g)'},jan:{k:'~370 kcal',i:'Sopa de legumes+frango desfiado (350ml+100g); Salada verde+limão'}},
+      {cafe:{k:'~350 kcal',i:'Tapioca light (50g)+queijo branco (50g); Mamão ou melancia (150g); Café preto sem açúcar'},l1:{k:'~120 kcal',i:'Castanhas do Pará (15g); Água de coco (250ml)'},alm:{k:'~620 kcal',i:'Quinoa cozida (80g); Frango grelhado (180g); Legumes assados (150g); Salada+limão'},l2:{k:'~140 kcal',i:'Iogurte desnatado (140g); Frutas vermelhas (80g)'},jan:{k:'~370 kcal',i:'Omelete (2 ovos)+espinafre (100g); Salada verde+azeite (8ml)+limão'}},
+      {cafe:{k:'~350 kcal',i:'Aveia (40g)+leite desnatado (200ml)+morango (100g); Ovo cozido (60g)'},l1:{k:'~120 kcal',i:'Pera (180g)'},alm:{k:'~620 kcal',i:'Arroz integral (90g); Frango grelhado (180g); Legumes cozidos (150g); Salada farta'},l2:{k:'~140 kcal',i:'Pepino+tomate cereja+azeite (200g)'},jan:{k:'~370 kcal',i:'Sopa de peixe+legumes (350ml); Salada verde+limão'}},
+      {cafe:{k:'~350 kcal',i:'Omelete (2 ovos+espinafre 50g); Maçã (120g); Chá verde sem açúcar'},l1:{k:'~120 kcal',i:'Frutas vermelhas — morango+mirtilo (120g)'},alm:{k:'~620 kcal',i:'Quinoa cozida (70g); Frango grelhado (170g); Legumes assados (150g); Salada'},l2:{k:'~140 kcal',i:'Iogurte desnatado (140g); Pepino fatiado (80g)'},jan:{k:'~370 kcal',i:'Carne magra grelhada (130g); Brócolis no vapor (120g); Salada+limão'}},
+      {cafe:{k:'~350 kcal',i:'Vitamina de fruta sem açúcar+granola light (300ml/25g); Chá verde sem açúcar'},l1:{k:'~120 kcal',i:'Castanhas (15g); Ameixa (100g)'},alm:{k:'~620 kcal',i:'Arroz integral (90g); Feijão (70g); Tilápia grelhada (170g); Salada farta sem molho'},l2:{k:'~140 kcal',i:'Cenoura+tomate em palitos (200g)'},jan:{k:'~370 kcal',i:'Caldo verde light (350ml); Ovo cozido (60g); Salada verde'}},
+      {cafe:{k:'~350 kcal',i:'Iogurte desnatado (170g)+granola light (20g)+morango (100g)'},l1:{k:'~120 kcal',i:'Mamão papaia (200g)'},alm:{k:'~620 kcal',i:'Frango grelhado (180g); Quinoa (70g); Salada farta (200g); Azeite (8ml)'},l2:{k:'~140 kcal',i:'Homus (40g)+pepino+cenoura (160g)'},jan:{k:'~370 kcal',i:'Omelete de legumes (2 ovos+abobrinha+tomate); Salada verde+azeite'}},
+      {cafe:{k:'~350 kcal',i:'Tapioca light (50g)+queijo branco (40g)+chá verde; Fruta (120g)'},l1:{k:'~120 kcal',i:'Maçã com canela (150g)'},alm:{k:'~620 kcal',i:'Arroz integral (90g); Carne magra grelhada (160g); Legumes grelhados (150g); Salada'},l2:{k:'~140 kcal',i:'Castanhas (15g); Água de coco (250ml)'},jan:{k:'~370 kcal',i:'Sopa detox de legumes+gengibre (350ml); Frango desfiado (80g); Salada+limão'}},
+    ]},
+    F_abaixo: { meta:'~2.200 kcal/dia', objetivo:'Ganhar Peso', genero:'Feminino', days:[
+      {cafe:{k:'~500 kcal',i:'Vitamina de banana+leite integral+aveia (40g)+mel; 2 ovos mexidos+queijo minas (25g); Torrada integral'},l1:{k:'~280 kcal',i:'Mix de castanhas+frutas secas (40g); Iogurte integral+mel (180g)'},alm:{k:'~620 kcal',i:'Arroz integral (120g); Feijão (70g); Frango grelhado (120g); Batata-doce (100g); Salada+azeite'},l2:{k:'~330 kcal',i:'Tapioca+queijo+presunto (110g); Suco de fruta natural (250ml)'},jan:{k:'~470 kcal',i:'Macarrão integral (150g); Atum em conserva (80g); Legumes refogados (100g); Leite integral (200ml)'}},
+      {cafe:{k:'~500 kcal',i:'Panqueca integral+mel (80g/15g); 2 ovos mexidos (100g); Leite integral (200ml)'},l1:{k:'~280 kcal',i:'Abacate amassado (80g)+granola (20g); Iogurte integral (130g)'},alm:{k:'~620 kcal',i:'Arroz branco (100g); Feijão (60g); Frango grelhado (130g); Legumes cozidos (100g); Azeite (8ml)'},l2:{k:'~330 kcal',i:'Tapioca+queijo branco (85g); Suco de laranja (250ml)'},jan:{k:'~470 kcal',i:'Macarrão integral+frango ao molho (250g); Legumes refogados+azeite'}},
+      {cafe:{k:'~500 kcal',i:'Pão integral (30g)+queijo+presunto (65g); Ovo cozido (60g); Suco de manga (200ml)'},l1:{k:'~280 kcal',i:'Mix de castanhas (25g); Iogurte integral (170g); Banana (100g)'},alm:{k:'~620 kcal',i:'Arroz integral (120g); Lentilha (70g); Frango grelhado (120g); Batata-doce (100g); Salada+azeite'},l2:{k:'~330 kcal',i:'Tapioca+ovo+queijo (110g); Suco de fruta natural (250ml)'},jan:{k:'~470 kcal',i:'Macarrão integral+salmão+legumes (250g); Azeite (8ml)'}},
+      {cafe:{k:'~500 kcal',i:'Vitamina de morango+leite integral+aveia (300ml/40g); Pão integral (30g)+queijo (35g)'},l1:{k:'~280 kcal',i:'Iogurte integral+mel (180g); Granola (20g)'},alm:{k:'~620 kcal',i:'Arroz branco (100g); Feijão (60g); Bife grelhado (140g); Inhame cozido (100g); Salada+azeite'},l2:{k:'~330 kcal',i:'Pão integral+queijo+presunto (110g); Suco de fruta (200ml)'},jan:{k:'~470 kcal',i:'Frango grelhado (130g); Arroz integral (100g); Legumes refogados; Leite integral (200ml)'}},
+      {cafe:{k:'~500 kcal',i:'Crepioca (2 ovos+tapioca 70g)+queijo (35g); Suco de acerola (250ml)'},l1:{k:'~280 kcal',i:'Mix de nozes (25g); Iogurte integral (170g); Fruta (100g)'},alm:{k:'~620 kcal',i:'Arroz integral (120g); Feijão (70g); Tilápia grelhada (130g); Batata-doce (100g); Salada+azeite'},l2:{k:'~330 kcal',i:'Tapioca+atum+queijo (110g); Suco de fruta (250ml)'},jan:{k:'~470 kcal',i:'Macarrão integral+carne moída+legumes (260g)'}},
+      {cafe:{k:'~500 kcal',i:'Aveia+leite integral+frutas+mel (260ml/40g/120g); Ovo cozido (60g)'},l1:{k:'~280 kcal',i:'Iogurte integral (170g)+granola (20g)+morango (80g)'},alm:{k:'~620 kcal',i:'Arroz branco (100g); Feijão (60g); Frango grelhado (130g); Legumes cozidos (100g); Azeite'},l2:{k:'~330 kcal',i:'Pão integral+queijo+presunto (110g); Suco de laranja (250ml)'},jan:{k:'~470 kcal',i:'Frango ao molho+batata-doce (200g); Salada verde; Leite integral (200ml)'}},
+      {cafe:{k:'~500 kcal',i:'Vitamina de banana+abacate+leite integral+aveia (300ml/40g); Ovo mexido (60g)'},l1:{k:'~280 kcal',i:'Iogurte integral+castanhas+banana (300g)'},alm:{k:'~620 kcal',i:'Quinoa (90g); Feijão (60g); Salmão grelhado (130g); Legumes+salada+azeite'},l2:{k:'~330 kcal',i:'Tapioca+queijo+presunto (110g); Suco de fruta (250ml)'},jan:{k:'~470 kcal',i:'Macarrão integral+frango+legumes (260g); Azeite (8ml)'}},
+    ]},
+    F_normal: { meta:'~1.800 kcal/dia', objetivo:'Manter o Peso', genero:'Feminino', days:[
+      {cafe:{k:'~380 kcal',i:'Pão integral (30g)+queijo branco (35g); Ovo cozido (60g); Suco de laranja (200ml)'},l1:{k:'~160 kcal',i:'Banana ou maçã (115g); Iogurte desnatado (140g)'},alm:{k:'~560 kcal',i:'Arroz (80g); Feijão (70g); Frango grelhado (100g); Legumes cozidos (100g); Salada+azeite (8ml)'},l2:{k:'~200 kcal',i:'Castanhas do Pará (25g); Maçã ou banana (130g)'},jan:{k:'~500 kcal',i:'Omelete (2 ovos)+legumes (80g); Salada verde+azeite'}},
+      {cafe:{k:'~380 kcal',i:'Aveia (40g)+leite desnatado (200ml)+mel (8g)+frutas (100g)'},l1:{k:'~160 kcal',i:'Iogurte desnatado+frutas vermelhas (220g)'},alm:{k:'~560 kcal',i:'Quinoa (60g); Frango grelhado (110g); Legumes assados (120g); Salada+azeite (8ml)'},l2:{k:'~200 kcal',i:'Pão integral (30g)+queijo branco (30g); Maçã (130g)'},jan:{k:'~500 kcal',i:'Sopa de legumes densa (350ml); Ovo pochê (60g); Salada+limão'}},
+      {cafe:{k:'~380 kcal',i:'Tapioca (50g)+queijo branco (35g); Fruta (120g); Chá verde sem açúcar'},l1:{k:'~160 kcal',i:'Banana (100g); Iogurte desnatado (140g)'},alm:{k:'~560 kcal',i:'Arroz (80g); Feijão (70g); Peixe grelhado (110g); Legumes (100g); Salada+azeite'},l2:{k:'~200 kcal',i:'Castanhas (25g); Pera (150g)'},jan:{k:'~500 kcal',i:'Frango grelhado (120g); Batata-doce (100g); Salada+azeite'}},
+      {cafe:{k:'~380 kcal',i:'Vitamina de morango+leite desnatado (250ml); Torrada integral (30g)'},l1:{k:'~160 kcal',i:'Iogurte desnatado (140g); Granola light (15g)'},alm:{k:'~560 kcal',i:'Arroz integral (80g); Frango ao molho natural (120g); Legumes cozidos (100g); Salada+azeite'},l2:{k:'~200 kcal',i:'Maçã (130g); Queijo minas branco (30g)'},jan:{k:'~500 kcal',i:'Omelete (2 ovos)+arroz integral (60g); Salada verde+azeite'}},
+      {cafe:{k:'~380 kcal',i:'Pão integral (30g)+queijo branco+presunto (65g); Suco de laranja (200ml)'},l1:{k:'~160 kcal',i:'Banana (100g); Iogurte desnatado (140g)'},alm:{k:'~560 kcal',i:'Quinoa (60g); Salmão grelhado (110g); Legumes assados (120g); Salada+azeite'},l2:{k:'~200 kcal',i:'Castanhas (25g); Pera (150g)'},jan:{k:'~500 kcal',i:'Sopa de legumes+frango desfiado (380ml); Salada verde+limão'}},
+      {cafe:{k:'~380 kcal',i:'Aveia+leite desnatado+banana+mel (260ml/40g/100g/8g)'},l1:{k:'~160 kcal',i:'Iogurte desnatado+frutas vermelhas (220g)'},alm:{k:'~560 kcal',i:'Arroz (80g); Feijão (70g); Carne magra grelhada (110g); Legumes (100g); Salada+azeite'},l2:{k:'~200 kcal',i:'Pão integral (30g)+queijo branco (30g); Maçã (130g)'},jan:{k:'~500 kcal',i:'Frango grelhado (120g)+salada farta+azeite (8ml); Arroz integral (50g)'}},
+      {cafe:{k:'~380 kcal',i:'Omelete (2 ovos)+maçã (120g); Chá verde sem açúcar (300ml)'},l1:{k:'~160 kcal',i:'Banana (100g); Castanhas do Pará (20g)'},alm:{k:'~560 kcal',i:'Arroz integral (80g); Feijão (70g); Tilápia grelhada (110g); Salada farta+azeite'},l2:{k:'~200 kcal',i:'Iogurte desnatado+frutas vermelhas (220g)'},jan:{k:'~500 kcal',i:'Sopa de legumes+ovo pochê (380ml); Salada verde+limão'}},
+    ]},
+    F_emagrecer: { meta:'~1.200 kcal/dia', objetivo:'Emagrecer', genero:'Feminino', days:[
+      {cafe:{k:'~240 kcal',i:'Iogurte desnatado (140g)+frutas picadas (100g); Granola light (15g); Chá verde sem açúcar'},l1:{k:'~60 kcal',i:'Maçã ou pera (120g)'},alm:{k:'~450 kcal',i:'Arroz integral (60g); Feijão (50g); Peixe grelhado tilápia (130g); Salada farta sem molho (150g)'},l2:{k:'~100 kcal',i:'Cenoura+pepino em palitos (160g); Homus light (30g)'},jan:{k:'~350 kcal',i:'Sopa de legumes+frango desfiado (300ml+70g); Salada verde+limão'}},
+      {cafe:{k:'~240 kcal',i:'Omelete light (2 ovos+espinafre 50g); Maçã (120g); Chá verde sem açúcar'},l1:{k:'~60 kcal',i:'Frutas vermelhas — morango+mirtilo (100g)'},alm:{k:'~450 kcal',i:'Quinoa cozida (50g); Frango grelhado (130g); Legumes assados (150g)'},l2:{k:'~100 kcal',i:'Iogurte desnatado (140g); Pepino fatiado (80g)'},jan:{k:'~350 kcal',i:'Peixe assado merluza (140g); Brócolis+cenoura no vapor (160g); Azeite+limão'}},
+      {cafe:{k:'~240 kcal',i:'Iogurte desnatado (140g)+morango (80g); Granola light (15g); Chá verde'},l1:{k:'~60 kcal',i:'Pera (130g)'},alm:{k:'~450 kcal',i:'Arroz integral (60g); Feijão (50g); Tilápia grelhada (130g); Salada farta sem molho'},l2:{k:'~100 kcal',i:'Cenoura+tomate cereja (160g)'},jan:{k:'~350 kcal',i:'Sopa de frango+legumes (300ml+70g); Salada verde'}},
+      {cafe:{k:'~240 kcal',i:'Aveia light+leite desnatado+morango (200ml/30g/80g)'},l1:{k:'~60 kcal',i:'Maçã (120g)'},alm:{k:'~450 kcal',i:'Quinoa (50g); Frango grelhado (130g); Legumes assados+salada farta'},l2:{k:'~100 kcal',i:'Pepino+cenoura+homus light (200g)'},jan:{k:'~350 kcal',i:'Omelete light (2 ovos)+espinafre+tomate; Salada verde+limão'}},
+      {cafe:{k:'~240 kcal',i:'Tapioca light (40g)+queijo branco (40g); Chá verde; Fruta (100g)'},l1:{k:'~60 kcal',i:'Frutas vermelhas (100g)'},alm:{k:'~450 kcal',i:'Arroz integral (55g); Frango grelhado (130g); Salada farta+limão'},l2:{k:'~100 kcal',i:'Cenoura+pepino em palitos (160g)'},jan:{k:'~350 kcal',i:'Sopa magra de legumes (300ml); Frango desfiado (70g); Salada verde'}},
+      {cafe:{k:'~240 kcal',i:'Iogurte desnatado (140g)+kiwi+granola light (220g/15g)'},l1:{k:'~60 kcal',i:'Maçã (120g)'},alm:{k:'~450 kcal',i:'Quinoa (50g); Tilápia grelhada (130g); Legumes assados+salada'},l2:{k:'~100 kcal',i:'Homus light (30g)+pepino fatiado (100g)'},jan:{k:'~350 kcal',i:'Peixe assado+brócolis no vapor+salada verde (200g/100g)'}},
+      {cafe:{k:'~240 kcal',i:'Omelete light (2 ovos+espinafre); Pera (120g); Chá verde sem açúcar'},l1:{k:'~60 kcal',i:'Frutas vermelhas (100g)'},alm:{k:'~450 kcal',i:'Arroz integral (60g); Frango grelhado (130g); Salada farta+azeite (8ml)'},l2:{k:'~100 kcal',i:'Cenoura+pepino em palitos (160g)'},jan:{k:'~350 kcal',i:'Sopa de legumes+frango desfiado (300ml+70g); Salada verde+limão'}},
+    ]},
+  };
+
+  const diasSemana = ['Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado','Domingo'];
+  const refeicoes  = [
+    { key:'cafe', label:'Café da Manhã'  },
+    { key:'l1',   label:'Lanche da Manhã'},
+    { key:'alm',  label:'Almoço'         },
+    { key:'l2',   label:'Lanche da Tarde'},
+    { key:'jan',  label:'Jantar'         },
+  ];
+
+  function gerarPDF() {
+    if (!lastCls) { alert('Calcule seu IMC primeiro.'); return; }
+    const key     = getMenuKey(lastCls);
+    const plan    = weekMenus[key];
+    if (!plan) { alert('Programa não disponível.'); return; }
+
+    const level   = getWorkoutLevel(lastCls);
+    const workout = workouts[level];
+
+    const accentMap = {
+      M_abaixo:'#EAB308', M_normal:'#22C55E', M_emagrecer:'#EF4444',
+      F_abaixo:'#EAB308', F_normal:'#22C55E', F_emagrecer:'#EF4444'
+    };
+    const accent = accentMap[key] || '#22C55E';
+    const wkColor = workout.labelColor;
+    const today  = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'});
+
+    const exRows = (items) => items.map(e =>
+      `<div class="wk-item">
+        <span class="wk-chk">&#9744;</span>
+        <span class="wk-name">${e.n}</span>
+        <span class="wk-reps">${e.d}</span>
+      </div>`
+    ).join('');
+
+    const workoutBlock = `
+      <div class="wk-section">
+        <div class="wk-header">
+          <span class="wk-title">Treino do Dia &mdash; Calistenia em Casa</span>
+          <span class="wk-badge" style="background:${wkColor}">${workout.label}</span>
+          <span class="wk-meta">${workout.time} &middot; ${workout.rounds} rounds</span>
+        </div>
+        <div class="wk-body">
+          <div class="wk-block">
+            <div class="wk-label">Aquecimento &mdash; 5 min</div>
+            <div class="wk-grid">${exRows(workout.warmup)}</div>
+          </div>
+          <div class="wk-block">
+            <div class="wk-label">Circuito Principal &mdash; ${workout.rounds} rounds &middot; ${workout.rest}</div>
+            <div class="wk-grid">${exRows(workout.circuit)}</div>
+          </div>
+          <div class="wk-block">
+            <div class="wk-label">Volta &agrave; Calma &mdash; 5 min</div>
+            <div class="wk-grid">${exRows(workout.cooldown)}</div>
+          </div>
+        </div>
+      </div>`;
+
+    const dayRows = plan.days.map((d, idx) => {
+      const rows = refeicoes.map(r => {
+        const m = d[r.key];
+        return `<tr>
+          <td class="meal-name">${r.label}</td>
+          <td class="meal-kcal">${m.k}</td>
+          <td class="meal-items">${m.i.split(';').map(s => `<span>${s.trim()}</span>`).join('')}</td>
+        </tr>`;
+      }).join('');
+      return `
+        <div class="day-block${idx < 6 ? ' page-break' : ''}">
+          <div class="day-header" style="background:${accent}">
+            <span class="day-num">Dia ${idx+1}</span>
+            <span class="day-name">${diasSemana[idx]}</span>
+          </div>
+          <div class="sec-label">Alimenta&ccedil;&atilde;o &mdash; ${plan.meta}</div>
+          <table class="day-table">
+            <thead>
+              <tr>
+                <th style="width:21%">Refei&ccedil;&atilde;o</th>
+                <th style="width:13%">Calorias</th>
+                <th>Alimentos</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+          ${workoutBlock}
+        </div>`;
+    }).join('');
+
+    const html = `<!DOCTYPE html><html lang="pt-BR"><head>
+<meta charset="UTF-8">
+<title>Programa Saúde 7 Dias</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:#f4f4f4;color:#1a1a2e}
+  .page{max-width:820px;margin:0 auto;padding:32px 28px;background:#fff}
+  .header{text-align:center;border-bottom:3px solid ${accent};padding-bottom:18px;margin-bottom:26px}
+  .header h1{font-size:25px;color:${accent};letter-spacing:-.5px}
+  .header .sub{font-size:13px;color:#666;margin-top:5px}
+  .pills{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .pill{padding:5px 16px;border-radius:20px;font-size:12px;font-weight:700;color:#fff;background:${accent}}
+  .pill-out{padding:4px 14px;border-radius:20px;font-size:12px;font-weight:700;color:${wkColor};border:1.5px solid ${wkColor}}
+  .day-block{margin-bottom:26px;border-radius:10px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.09)}
+  .day-header{display:flex;align-items:center;gap:12px;padding:11px 16px;color:#fff}
+  .day-num{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;opacity:.85}
+  .day-name{font-size:16px;font-weight:700}
+  .sec-label{padding:6px 16px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:#888;background:#f8f8f8;border-bottom:1px solid #ebebeb}
+  .day-table{width:100%;border-collapse:collapse;font-size:12px}
+  .day-table thead th{background:#f0f0f0;padding:7px 10px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#666;border-bottom:1px solid #ddd}
+  .day-table tbody tr:nth-child(even){background:#fafafa}
+  .day-table td{padding:7px 10px;vertical-align:top;border-bottom:1px solid #eee}
+  .meal-name{font-weight:700;color:${accent};font-size:11.5px;white-space:nowrap}
+  .meal-kcal{color:#888;font-size:11px;white-space:nowrap}
+  .meal-items span{display:block;color:#333;line-height:1.5}
+  /* workout */
+  .wk-section{border-top:2px solid ${accent}33}
+  .wk-header{display:flex;align-items:center;gap:9px;padding:8px 16px;background:#f9f9f9;border-bottom:1px solid #eee;flex-wrap:wrap}
+  .wk-title{font-size:12px;font-weight:700;color:#333;flex:1}
+  .wk-badge{padding:2px 10px;border-radius:20px;font-size:10px;font-weight:700;color:#fff;white-space:nowrap}
+  .wk-meta{font-size:10.5px;color:#999;white-space:nowrap}
+  .wk-body{padding:10px 16px 12px;background:#fff}
+  .wk-block{margin-bottom:9px}
+  .wk-block:last-child{margin-bottom:0}
+  .wk-label{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#bbb;margin-bottom:5px;padding-bottom:3px;border-bottom:1px solid #f2f2f2}
+  .wk-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px}
+  .wk-item{display:flex;align-items:baseline;gap:5px;padding:2px 0}
+  .wk-chk{font-size:12px;color:#ccc;flex-shrink:0}
+  .wk-name{flex:1;font-size:11px;color:#333;line-height:1.3}
+  .wk-reps{color:${accent};font-weight:700;font-size:10px;white-space:nowrap}
+  .footer{text-align:center;font-size:10.5px;color:#bbb;margin-top:22px;padding-top:12px;border-top:1px solid #eee}
+  @media print{
+    body{background:#fff}
+    .page{padding:18px;max-width:100%}
+    .day-block{box-shadow:none;border:1px solid #ddd;margin-bottom:14px;break-inside:avoid}
+    .page-break{page-break-after:always}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="header">
+    <h1>Programa Sa&uacute;de &mdash; 7 Dias</h1>
+    <div class="sub">Gerado em ${today}</div>
+    <div class="pills">
+      <span class="pill">Objetivo: ${plan.objetivo}</span>
+      <span class="pill">G&ecirc;nero: ${plan.genero}</span>
+      <span class="pill">${plan.meta}</span>
+      <span class="pill-out">Treino: ${workout.label} (${workout.time})</span>
+    </div>
+  </div>
+  ${dayRows}
+  <div class="footer">Sugest&atilde;o de sa&uacute;de. Consulte um nutricionista e um educador f&iacute;sico para orienta&ccedil;&atilde;o personalizada.</div>
+</div>
+<script>window.onload=()=>{window.print()}<\/script>
+</body></html>`;
+
+    const win = window.open('', '_blank', 'width=940,height=750');
+    win.document.write(html);
+    win.document.close();
+  }
+</script>
+
+</body>
+</html>
